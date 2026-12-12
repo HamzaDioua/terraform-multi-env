@@ -11,3 +11,38 @@
     - name: Installer Python
       raw: apt-get update && apt-get install -y python3
       when: python_check.rc != 0
+- name: Configuration de base
+  hosts: web
+  tasks:
+    - name: Installer les paquets de base
+      ansible.builtin.apt:
+        name:
+          - curl
+          - vim
+          - git
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Créer l'utilisateur deploy
+      ansible.builtin.user:
+        name: deploy
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+    - name: Installer nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Déposer la page d'accueil
+      ansible.builtin.copy:
+        content: "<h1>Bonjour depuis {{ inventory_hostname }}</h1>\n"
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+    - name: Démarrer nginx
+      ansible.builtin.command: nginx
+      args:
+        creates: /run/nginx.pid
