@@ -1,0 +1,13 @@
+- name: Bootstrap
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Vérifier si Python est présent
+      raw: test -x /usr/bin/python3
+      register: python_check
+      failed_when: false
+      changed_when: false
+
+    - name: Installer Python
+      raw: apt-get update && apt-get install -y python3
+      when: python_check.rc != 0
