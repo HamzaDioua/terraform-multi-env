@@ -1,0 +1,15 @@
+- name: Installer nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Déposer la page d'accueil
+  ansible.builtin.copy:
+    content: "<h1>Bonjour depuis {{ inventory_hostname }}</h1>\n"
+    dest: /var/www/html/index.html
+    mode: "0644"
+
+- name: Démarrer nginx
+  ansible.builtin.command: nginx
+  args:
+    creates: /run/nginx.pid
