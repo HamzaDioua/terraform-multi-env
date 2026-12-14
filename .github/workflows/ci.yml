@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Format
+        run: terraform fmt -check -recursive terraform
+
+      - name: Validate
+        run: |
+          for dir in terraform/envs/dev terraform/envs/prod; do
+            terraform -chdir="$dir" init -backend=false
+            terraform -chdir="$dir" validate
+          done
+
+      - uses: terraform-linters/setup-tflint@v4
+
+      - name: TFLint
+        run: |
+          tflint --init
+          tflint --recursive
+
+      - name: Checkov
+        run: |
+          pip install checkov
+          checkov -d terraform --framework terraform
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer ansible-lint
+        run: pip install ansible-core ansible-lint
+
+      - name: ansible-lint
+        working-directory: ansible
+        run: ansible-lint
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+
+      - name: Lint dev
+        run: helm lint helm/app -f helm/values-dev.yaml
+
+      - name: Lint prod
+        run: helm lint helm/app -f helm/values-prod.yaml
+
+      - name: Rendu prod
+        run: helm template helm/app -f helm/values-prod.yaml > /dev/null
